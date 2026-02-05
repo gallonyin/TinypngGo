@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TinypngGo - Image Compressor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Manual prefixing for Nginx sub-path support -->
+    <link href="{{ root_path }}/static/style.css" rel="stylesheet">
+    <script>
+        window.APP_ROOT = "{{ root_path }}";
+    </script>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-light bg-white shadow-sm mb-4">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1 fw-bold">TinypngGo</span>
+        <div>
+            <button class="btn btn-sm btn-outline-secondary me-1" onclick="setLanguage('zh')">中文</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="setLanguage('en')">EN</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <header class="text-center mb-4">
+        <h1 class="display-5 fw-bold" data-i18n="title">TinypngGo</h1>
+        <p class="lead text-muted" data-i18n="subtitle">Smart PNG & JPEG compression + Resizing</p>
+    </header>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            
+            <!-- Upload Area -->
+            <div class="card shadow-sm mb-3" id="upload-card">
+                <div class="card-body text-center p-5 border-dashed" id="drop-zone">
+                    <div class="mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-cloud-arrow-up text-primary" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M7.646 5.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 6.707V10.5a.5.5 0 0 1-1 0V6.707L6.354 7.854a.5.5 0 1 1-.708-.708l2-2z"/>
+                            <path d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383zm.653.757c-.757.653-1.153 1.44-1.153 2.056v.448l-.445.049C2.064 6.805 1 7.952 1 9.318 1 10.785 2.23 12 3.781 12h8.906C13.98 12 15 10.988 15 9.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 4.825 10.328 3 8 3a4.53 4.53 0 0 0-2.941 1.1z"/>
+                        </svg>
+                    </div>
+                    <h5 data-i18n="drag_drop">Drag & Drop your images here</h5>
+                    <p class="text-muted" data-i18n="click_browse">or click to browse (PNG, JPG, JPEG)</p>
+                    <input type="file" id="fileInput" class="d-none" multiple accept="image/png, image/jpeg, image/jpg">
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()" data-i18n="select_btn">Select Images</button>
+                </div>
+            </div>
+
+            <!-- File List (Hidden initially) -->
+            <div id="file-list-area" class="d-none">
+                <div class="file-list-container bg-white" id="file-list">
+                    <!-- File items will go here -->
+                </div>
+            </div>
+
+            <!-- Settings (Hidden initially) -->
+            <div id="settings-area" class="card shadow-sm mb-4 d-none">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0" data-i18n="settings_title">Compression Settings</h5>
+                </div>
+                <div class="card-body">
+                    
+                    <!-- Resolution -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" data-i18n="target_res">Target Resolution</label>
+                        <div class="btn-group w-100 mb-3" role="group">
+                            <input type="radio" class="btn-check" name="res-preset" id="res-original" value="original" checked>
+                            <label class="btn btn-outline-secondary" for="res-original" data-i18n="res_orig">Original</label>
+
+                            <input type="radio" class="btn-check" name="res-preset" id="res-720p" value="720p">
+                            <label class="btn btn-outline-secondary" for="res-720p">720P (1280px)</label>
+
+                            <input type="radio" class="btn-check" name="res-preset" id="res-1k" value="1k">
+                            <label class="btn btn-outline-secondary" for="res-1k">1K (1920px)</label>
+
+                            <input type="radio" class="btn-check" name="res-preset" id="res-2k" value="2k">
+                            <label class="btn btn-outline-secondary" for="res-2k">2K (2560px)</label>
+
+                            <input type="radio" class="btn-check" name="res-preset" id="res-custom" value="custom">
+                            <label class="btn btn-outline-secondary" for="res-custom" data-i18n="res_custom">Custom</label>
+                        </div>
+
+                        <!-- Custom Resolution Inputs -->
+                        <div id="custom-res-inputs" class="row g-2 d-none">
+                             <div class="col-md-4">
+                                <select class="form-select" id="aspect-ratio">
+                                    <option value="free" data-i18n="ratio_free">Free Aspect</option>
+                                    <option value="16:9">16:9</option>
+                                    <option value="16:10">16:10</option>
+                                    <option value="4:3">4:3</option>
+                                    <option value="1:1" data-i18n="ratio_square">1:1 (Square)</option>
+                                    <option value="9:16" data-i18n="ratio_mobile">9:16 (Mobile)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <input type="number" class="form-control" id="width-input" placeholder="Width (px)">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="number" class="form-control" id="height-input" placeholder="Height (px)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Max Size -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" data-i18n="max_size">Max File Size (Optional)</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="max-kb-input" placeholder="e.g. 500">
+                            <span class="input-group-text">KB</span>
+                        </div>
+                        <div class="form-text" data-i18n="max_size_desc">Leave empty for auto-optimization (best quality).</div>
+                    </div>
+                    
+                    <button id="process-btn" class="btn btn-success w-100 py-2 fw-bold" data-i18n="compress_btn">Compress Image</button>
+                </div>
+            </div>
+
+            <!-- Upload Configuration (Hidden initially) -->
+            <div id="upload-config-area" class="card shadow-sm mb-4 d-none">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0" data-i18n="upload_title">Upload to Cloud</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" data-i18n="upload_type">Upload Type</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="upload-type" id="type-local" value="local" checked>
+                            <label class="btn btn-outline-secondary" for="type-local" data-i18n="type_local">Built-in Storage</label>
+
+                            <input type="radio" class="btn-check" name="upload-type" id="type-none" value="none">
+                            <label class="btn btn-outline-secondary" for="type-none" data-i18n="type_none">无 (仅本地)</label>
+
+                            <input type="radio" class="btn-check" name="upload-type" id="type-s3" value="s3">
+                            <label class="btn btn-outline-secondary" for="type-s3">S3 Compatible</label>
+
+                            <input type="radio" class="btn-check" name="upload-type" id="type-custom" value="custom">
+                            <label class="btn btn-outline-secondary" for="type-custom">Custom HTTP</label>
+                        </div>
+                    </div>
+
+                    <!-- S3 Config -->
+                    <div id="config-s3" class="d-none">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small">Endpoint (Optional)</label>
+                                <input type="text" class="form-control form-control-sm" id="s3-endpoint" placeholder="e.g. https://s3.us-west-1.amazonaws.com">
+                            </div>
+                             <div class="col-md-6">
+                                <label class="form-label small">Region (Optional)</label>
+                                <input type="text" class="form-control form-control-sm" id="s3-region" placeholder="e.g. us-east-1">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-12">
+                                <label class="form-label small">Bucket Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="s3-bucket" placeholder="my-bucket">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small">Access Key <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="s3-ak" placeholder="AWS_ACCESS_KEY_ID">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Secret Key <span class="text-danger">*</span></label>
+                                <input type="password" class="form-control form-control-sm" id="s3-sk" placeholder="AWS_SECRET_ACCESS_KEY">
+                            </div>
+                        </div>
+                         <div class="mb-2">
+                            <label class="form-label small">Folder / Prefix (Optional)</label>
+                            <input type="text" class="form-control form-control-sm" id="s3-prefix" placeholder="images/2026/">
+                        </div>
+                    </div>
+
+                    <!-- Custom HTTP Config -->
+                    <div id="config-custom" class="d-none">
+                        <div class="mb-2">
+                            <label class="form-label small">Upload URL <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="custom-url" placeholder="https://api.example.com/upload">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Bearer Token (Optional)</label>
+                            <input type="text" class="form-control form-control-sm" id="custom-token" placeholder="eyJhbGciOi...">
+                        </div>
+                        <div class="form-text small">
+                            Will send POST request with <code>multipart/form-data</code>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Stream (Dynamic) -->
+            <div id="results-stream" class="d-none">
+                <!-- Result cards will be appended here -->
+            </div>
+
+        </div>
+                </div>
+            </div>
+            
+            <script src="{{ root_path }}/static/script.js"></script>
+            </body>
+            </html>
+            
